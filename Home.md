@@ -11,4 +11,4 @@ Welcome to the NBE12-14-final-sour wiki!
 - [환경 변수 추가 시 가이드](환경-변수-추가-시-가이드) — 새 환경 변수 추가 규칙, `.env` 로컬 설정과 공유 방법
 
 ## 레디스
-- []
+- [Redis 사용](Redis-사용) - `StringRedisTemplate`, `RedisHandler`
