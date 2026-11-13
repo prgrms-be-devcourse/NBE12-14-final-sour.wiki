@@ -20,6 +20,14 @@ Redis를 사용할 때는 아래 중 하나를 사용하여 조회/삽입/수정
 - `setIfAbsent(String key, Object value, Duration ttl)`: 값이 없으면 추가 (NX)
 - `delete(String key)`: 삭제
 - `expire(String key, Duration ttl)`: 유효 기한 설정
+- `addRank(String key, long member, double score)`: 점수 설정
+- `incrementRankScore(String key, long member, double delta)`: 점수 증가
+- `getRankScore(String key, long member)`: 점수 조회
+- `getRankPosition(String key, long member)`: 순위 조회
+- `getTopRank(String key, long count)`: 상위 count개 조회
+- `addDirty(String key, long member)`: 변경된 ID 추가
+- `getDirtyMembers(String key)`: 변경된 ID 조회
+- `removeDirty(String key, long member)`: 변경된 ID 삭제
 
 ## `RedisHandler` 사용 이유
 `RedisTemplate`을 이용하여 오브젝트를 조회할 경우 아래의 직렬화된 데이터를 `LinkedHashMap` 자료구조로 조회합니다.
