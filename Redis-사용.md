@@ -7,12 +7,19 @@ Redis를 사용할 때는 아래 중 하나를 사용하여 조회/삽입/수정
 
 그외 편한 개발을 위한 경우 `RedisHandler`를 사용합니다.
 `RedisHandler`는 `RedisTemplate`을 이용하여 사용하기 쉽도록 아래의 메서드를 정의하였습니다.
+⚠️ 카운트는 반드시 increment 관련 메서드를 사용해주세요.(초기 값이 없으면 0부터 알아서 시작합니다!)
 - `set`: 값 설정(key, value)
 - `setTtl`: 유효 기간 + 값 설정(key, value, ttl)
 - `setHash`: 해시 자료구조 값 설정(key, hashKey, value)
 - `setHashFieldTtl`: 필드 유효시간 + 해시 자료구조 값 설정(key, <Map>hashKeyValue, ttl)
 - `get`: 값 조회(key, type)
 - `getHash`: 해시 값 조회(key, hashKey, type)
+- `increment(String key)`: 카운트 증가
+- `incrementWithTtl(String key, Duration ttl)`: 카운트 증가 + 유효 기간
+- `incrementHash(String key, String hashKey, long delta)`: 해시 자료구조 카운트 증가
+- `setIfAbsent(String key, Object value, Duration ttl)`: 값이 없으면 추가 (NX)
+- `delete(String key)`: 삭제
+- `expire(String key, Duration ttl)`: 유효 기한 설정
 
 ## `RedisHandler` 사용 이유
 `RedisTemplate`을 이용하여 오브젝트를 조회할 경우 아래의 직렬화된 데이터를 `LinkedHashMap` 자료구조로 조회합니다.
