@@ -35,3 +35,20 @@ Redis를 사용할 때는 아래 중 하나를 사용하여 조회/삽입/수정
 
 이 경우 ObjectMapper를 이용하여 원하는 타입으로 매핑해주어야 합니다.
 `RedisHandler`는 파라미터로 클래스 타입을 전달해주면 해당 오브젝트로 매핑되어 가져옵니다.
+
+## 회원 상태 캐시 (`user:{id}:status`)
+클릭은 요청마다 DB를 읽지 않으려고 회원 상태를 Redis에서 확인합니다. 원본은 DB `users.status`입니다. (#47)
+
+| 항목 | 내용 |
+|---|---|
+| 키·값 | `user:{id}:status` (STRING) = `ACTIVE` / `SUSPENDED` / `BANNED` / `WITHDRAWN` |
+| 담당 클래스 | `UserStatusCache` (`domain/user/repository`). 이 키는 직접 `get`/`set`하지 말고 이 클래스만 사용 |
+| 채우기 | 클릭: 캐시가 없으면 DB 값을 읽어 `fillIfAbsent` (`SET NX`, 이미 있으면 덮지 않음) |
+| 덮어쓰기 | 상태를 바꾼 쪽: 커밋 뒤 `put` (`SET`). 탈퇴는 `UserStatusChangedEvent` → `UserStatusCacheSyncListener` |
+| TTL | `application.yaml`의 `jwt.access-token-ttl` (현재 60분, 환경 변수 아님). access 토큰 유효 시간과 같아서 함께 바뀜 |
+| 상태가 `ACTIVE`가 아닐 때 클릭 응답 | `403 USER_SUSPENDED` (탈퇴 포함) |
+
+⚠️ **회원 상태를 바꾸는 기능(관리자 정지·차단 등)을 만들 때**
+1. 상태를 바꾸는 트랜잭션 안에서 `UserStatusChangedEvent(userId, 새 상태)`를 발행합니다. 커밋 뒤 리스너가 캐시를 덮어씁니다 (롤백되면 캐시는 그대로).
+2. 트랜잭션 밖에서 발행하면 리스너가 실행되지 않습니다.
+3. 빠뜨리면 최대 TTL(60분) 동안 이전 상태로 클릭이 통과합니다.
