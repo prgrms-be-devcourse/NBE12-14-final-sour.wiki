@@ -49,6 +49,31 @@ Redis를 사용할 때는 아래 중 하나를 사용하여 조회/삽입/수정
 | 상태가 `ACTIVE`가 아닐 때 클릭 응답 | `403 USER_SUSPENDED` (탈퇴 포함) |
 
 ⚠️ **회원 상태를 바꾸는 기능(관리자 정지·차단 등)을 만들 때**
-1. 상태를 바꾸는 트랜잭션 안에서 `UserStatusChangedEvent(userId, 새 상태)`를 발행합니다. 커밋 뒤 리스너가 캐시를 덮어씁니다 (롤백되면 캐시는 그대로).
+1. 상태를 바꾸는 트랜잭션 안에서 `UserStatusChangedEvent(userId, 새 상태)`를 발행합니다. 커밋 뒤 리스너가 캐시를 덮어쓰고, `ACTIVE`가 아니면 로그인 세션(아래 절)도 지웁니다 (롤백되면 둘 다 그대로).
 2. 트랜잭션 밖에서 발행하면 리스너가 실행되지 않습니다.
 3. 빠뜨리면 최대 TTL(60분) 동안 이전 상태로 클릭이 통과합니다.
+
+## 로그인 세션 (`auth:session:{userId}`)
+한 계정은 **마지막으로 로그인한 기기 하나만** 씁니다. 이 키가 그 기기의 세션 ID(`sid`)입니다. (#49)
+
+| 항목 | 내용 |
+|---|---|
+| 키·값 | `auth:session:{userId}` (STRING) = 세션 ID (UUID 문자열) |
+| 담당 클래스 | `LoginSessionStore` (`global/security`). 이 키는 직접 `get`/`set`하지 말고 이 클래스만 사용 |
+| 같은 값이 있는 곳 | access 토큰 claim `sid`, DB `refresh_token.session_id` |
+| 쓰기 | 로그인: 새 세션으로 덮어씀 (DB 커밋 뒤). 재발급: 같은 세션으로 다시 씀 (키 유실 복구, TTL 연장) |
+| 지우기 | 로그아웃: 지운 refresh 토큰의 세션이 현재 세션일 때만 (Lua로 비교·삭제). 탈퇴 등 `ACTIVE`가 아니게 됨: `UserStatusChangedEvent` → `LoginSessionCleanupListener` |
+| TTL | `application.yaml`의 `jwt.refresh-token-ttl` (현재 30일, 환경 변수 아님). refresh 토큰 유효 시간과 같음 |
+
+요청마다 `JwtAuthenticationFilter`가 access 토큰의 `sid`와 이 값을 비교합니다.
+
+| 상황 | 응답 (인증 필요 API) | 프론트 |
+|---|---|---|
+| `sid` = 이 값 | 통과 | — |
+| `sid` ≠ 이 값 (다른 기기에서 로그인) | `401 AUTH_SESSION_REPLACED` | 재발급하지 말고 로그인 화면 |
+| 키 없음 (로그아웃·탈퇴·Redis 유실) | `401 COMMON_EXPIRED_TOKEN` | 재발급 시도 (유실이면 복구, 로그아웃·탈퇴면 재발급도 401) |
+| `sid` 없는 토큰 (기능 배포 전 발급) | 통과 (비교 안 함, 최대 60분 뒤 사라짐) | — |
+
+인증 선택 API(학교 상세·랭킹 등)는 위 401 대신 익명으로 처리합니다.
+
+⚠️ **테스트**: `SecurityConfig`를 import하는 `@WebMvcTest`에는 Redis 빈이 없으므로 `@MockitoBean LoginSessionStore`를 함께 둡니다. 없으면 컨텍스트 로딩이 실패합니다.
