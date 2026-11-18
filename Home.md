@@ -18,3 +18,4 @@ Welcome to the NBE12-14-final-sour wiki!
 
 ## 레디스
 - [Redis 사용](Redis-사용) - `StringRedisTemplate`, `RedisHandler`
+- [Redis Lua 스크립트 규칙](Redis-Lua-스크립트-규칙) — 여러 명령을 원자적으로 처리할 때 Lua를 쓰는 이유, 작성 규칙과 주의점
