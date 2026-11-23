@@ -1,6 +1,6 @@
 # Turnstile 설정과 사용법
 
-Last updated: 2026-11-17 12:18 +0900
+Last updated: 2026-11-23 10:15 +0900
 
 > **UI 시연과 실제 서버 검증은 다른 작업입니다.** 현재 프론트는 실제 위젯 + 목업 요청이며, 키만 바꿔도 실제 서버에 연결되지는 않습니다.
 > 기준: 2026-11-17, `dev` `051f5e3`. 운영 키·배포 설정·실제 토큰 E2E는 **미확인**입니다. 현재 상태는 [도입 안내](Turnstile-도입-안내), 선택 근거는 [트레이드오프](Turnstile-도입-트레이드오프)를 봅니다.
@@ -21,8 +21,10 @@ Last updated: 2026-11-17 12:18 +0900
 ```bash
 cd frontend
 npm ci
-npm run dev
+npm run dev:mock
 ```
+
+`npm run dev`는 백엔드에 연결하는 API 모드입니다([로컬 실행 가이드](로컬-실행-가이드)). [PR #141](https://github.com/prgrms-be-devcourse/NBE12-14-final-sour/pull/141) 병합 전 브랜치에는 `dev:mock`이 없으니 `npm run dev`로 목업을 띄웁니다.
 
 기본 주소는 `http://localhost:3000`입니다. `VITE_TURNSTILE_SITEKEY`가 비어 있으면 공개 테스트 sitekey `1x00000000000000000000AA`(항상 통과)를 사용합니다. **secret은 필요하지 않습니다.** 위젯 스크립트를 불러오려면 인터넷 연결이 필요합니다.
 
